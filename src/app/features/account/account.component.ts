@@ -1,6 +1,7 @@
 import { Component, inject, signal, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
+import { FormsModule } from '@angular/forms';
 import { AuthService } from '../../services/auth.service';
 import { OrderService } from '../../services/order.service';
 import { WishlistService } from '../../services/wishlist.service';
@@ -10,7 +11,7 @@ import { Order, Product } from '../../models/product.model';
 @Component({
   selector: 'app-account',
   standalone: true,
-  imports: [RouterLink, CurrencyPipe, DatePipe, NgClass],
+  imports: [RouterLink, CurrencyPipe, DatePipe, NgClass, FormsModule],
   template: `
     <div class="min-h-screen bg-gray-50">
       <div class="page-container py-8">
@@ -37,9 +38,24 @@ import { Order, Product } from '../../models/product.model';
           <div class="grid lg:grid-cols-3 gap-6">
             <div class="lg:col-span-1">
               <div class="card p-6 text-center">
-                <div class="w-24 h-24 mx-auto rounded-full gradient-bg flex items-center justify-center text-white text-3xl font-bold mb-4">
-                  {{getInitials()}}
+                <div class="relative w-24 h-24 mx-auto mb-4">
+                  @if (user()?.avatar) {
+                    <img [src]="user()?.avatar" alt="Avatar" class="w-24 h-24 rounded-full object-cover">
+                  } @else {
+                    <div class="w-24 h-24 rounded-full gradient-bg flex items-center justify-center text-white text-3xl font-bold">
+                      {{getInitials()}}
+                    </div>
+                  }
+                  <button (click)="fileInput.click()" class="absolute -bottom-1 -right-1 w-8 h-8 rounded-full bg-white shadow-md border border-gray-200 flex items-center justify-center hover:bg-gray-50 transition-all cursor-pointer" [disabled]="uploading()" title="Change photo">
+                    @if (uploading()) {
+                      <svg class="animate-spin h-4 w-4 text-primary" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
+                    } @else {
+                      <span class="material-icons text-sm text-gray-600">photo_camera</span>
+                    }
+                  </button>
                 </div>
+                <input #fileInput type="file" accept="image/*" hidden (change)="onFileSelected($event)">
+
                 <h2 class="text-xl font-bold text-gray-900">{{user()?.firstName}} {{user()?.lastName}}</h2>
                 <p class="text-sm text-gray-500 mt-1">{{user()?.email}}</p>
                 @if (user()?.phone) {
@@ -47,7 +63,7 @@ import { Order, Product } from '../../models/product.model';
                 }
                 <p class="text-xs text-gray-400 mt-3 capitalize">Role: {{user()?.role}}</p>
                 <hr class="my-4">
-                <button class="btn-ghost text-sm w-full">Edit Profile</button>
+                <button (click)="openEditModal()" class="btn-ghost text-sm w-full">Edit Profile</button>
               </div>
             </div>
             <div class="lg:col-span-2">
@@ -198,6 +214,44 @@ import { Order, Product } from '../../models/product.model';
         }
       </div>
     </div>
+
+    <!-- Edit Profile Modal -->
+    @if (editModal()) {
+      <div class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40" (click)="editModal.set(false)">
+        <div class="bg-white rounded-2xl shadow-xl w-full max-w-md p-6" (click)="$event.stopPropagation()">
+          <div class="flex items-center justify-between mb-6">
+            <h3 class="text-lg font-bold text-gray-900">Edit Profile</h3>
+            <button (click)="editModal.set(false)" class="w-8 h-8 flex items-center justify-center rounded-lg hover:bg-gray-100 transition-all">
+              <span class="material-icons text-gray-400">close</span>
+            </button>
+          </div>
+          <form #editForm="ngForm" (ngSubmit)="saveProfile()" class="space-y-4">
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">First Name</label>
+              <input [(ngModel)]="editModel.firstName" name="firstName" required class="input-field" placeholder="First name">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Last Name</label>
+              <input [(ngModel)]="editModel.lastName" name="lastName" required class="input-field" placeholder="Last name">
+            </div>
+            <div>
+              <label class="block text-sm font-medium text-gray-700 mb-1">Phone</label>
+              <input [(ngModel)]="editModel.phone" name="phone" class="input-field" placeholder="Phone number">
+            </div>
+            <div class="flex gap-3 pt-2">
+              <button type="button" (click)="editModal.set(false)" class="btn-ghost flex-1">Cancel</button>
+              <button type="submit" [disabled]="editForm.invalid || saving()" class="btn-primary flex-1">
+                @if (saving()) {
+                  <svg class="animate-spin h-4 w-4 mx-auto" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
+                } @else {
+                  Save Changes
+                }
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    }
   `,
   styles: [`
     :host { display: contents; }
@@ -222,6 +276,10 @@ export default class AccountComponent implements OnInit {
   orders = signal<Order[]>([]);
   wishlistProducts = signal<Product[]>([]);
   expandedOrder = signal<string | null>(null);
+  uploading = signal(false);
+  editModal = signal(false);
+  editModel = { firstName: '', lastName: '', phone: '' };
+  saving = signal(false);
 
   tabs = [
     { id: 'profile', label: 'Profile', icon: 'person' },
@@ -264,5 +322,34 @@ export default class AccountComponent implements OnInit {
   removeFromWishlist(productId: string): void {
     this.wishlistService.remove(productId);
     this.wishlistService.getWishlistProducts().subscribe(products => this.wishlistProducts.set(products));
+  }
+
+  onFileSelected(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    this.uploading.set(true);
+    this.auth.uploadAvatar(file).finally(() => this.uploading.set(false));
+    input.value = '';
+  }
+
+  openEditModal(): void {
+    const u = this.user();
+    this.editModel = {
+      firstName: u?.firstName ?? '',
+      lastName: u?.lastName ?? '',
+      phone: u?.phone ?? '',
+    };
+    this.editModal.set(true);
+  }
+
+  saveProfile(): void {
+    this.saving.set(true);
+    this.auth.updateProfile(this.editModel).subscribe({
+      complete: () => {
+        this.saving.set(false);
+        this.editModal.set(false);
+      },
+    });
   }
 }

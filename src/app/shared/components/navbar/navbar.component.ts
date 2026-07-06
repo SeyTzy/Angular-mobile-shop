@@ -62,8 +62,12 @@ import { AppStore } from '../../../stores/app.store';
             <!-- User Menu -->
             @if (auth.isAuthenticated()) {
               <div class="relative group">
-                <button class="w-10 h-10 flex items-center justify-center rounded-xl bg-primary/10 text-primary font-semibold text-sm hover:bg-primary/20 transition-all">
-                  {{auth.user()?.firstName?.[0]}}{{auth.user()?.lastName?.[0]}}
+                <button class="w-10 h-10 flex items-center justify-center rounded-xl bg-primary/10 text-primary font-semibold text-sm hover:bg-primary/20 transition-all overflow-hidden">
+                  @if (auth.user()?.avatar) {
+                    <img [src]="auth.user()?.avatar" alt="" class="w-full h-full object-cover">
+                  } @else {
+                    {{auth.user()?.firstName?.[0]}}{{auth.user()?.lastName?.[0]}}
+                  }
                 </button>
                 <div class="absolute right-0 top-full mt-2 w-48 bg-white rounded-xl shadow-lg border border-gray-100 opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200">
                   <div class="p-2">

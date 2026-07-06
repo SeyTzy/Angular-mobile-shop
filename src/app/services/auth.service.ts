@@ -1,14 +1,29 @@
-import { Injectable, signal, computed } from '@angular/core';
+import { Injectable, signal, computed, inject } from '@angular/core';
 import { Observable, of, delay } from 'rxjs';
 import { User } from '../models/product.model';
+import { FirebaseService } from './firebase.service';
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
+  private firebase = inject(FirebaseService);
   private currentUser = signal<User | null>(null);
   private isAuthenticatedSignal = signal(false);
 
   user = this.currentUser.asReadonly();
   isAuthenticated = computed(() => this.isAuthenticatedSignal());
+
+  uploadAvatar(file: File): Promise<string> {
+    const current = this.currentUser();
+    if (!current) throw new Error('Not authenticated');
+    return this.firebase.uploadAvatar(current.id, file).then((url) => {
+      this.updateUser({ avatar: url }).subscribe();
+      return url;
+    });
+  }
+
+  updateProfile(data: { firstName?: string; lastName?: string; phone?: string }): Observable<User> {
+    return this.updateUser(data);
+  }
 
   private loadUser(): void {
     const saved = localStorage.getItem('user');
@@ -45,6 +60,10 @@ export class AuthService {
     return of(user).pipe(delay(500));
   }
 
+  googleLogin(): Promise<User> {
+    return this.firebase.signInWithGoogle();
+  }
+
   register(data: { email: string; password: string; firstName: string; lastName: string }): Observable<User> {
     const user: User = {
       id: Date.now().toString(),
@@ -67,6 +86,7 @@ export class AuthService {
   }
 
   logout(): void {
+    this.firebase.signOut();
     this.currentUser.set(null);
     this.isAuthenticatedSignal.set(false);
     this.clearUser();
