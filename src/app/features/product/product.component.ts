@@ -33,8 +33,8 @@ import { MOCK_REVIEWS } from '../../shared/constants/mock-data';
         <div class="grid lg:grid-cols-2 gap-8 lg:gap-12 mb-12">
           <!-- Image Gallery -->
           <div class="space-y-4">
-            <div class="relative aspect-square rounded-2xl overflow-hidden bg-gray-50 border border-gray-100">
-              <img [src]="p.images[selectedImageIndex()] || p.thumbnail" [alt]="p.name" class="w-full h-full object-cover" loading="eager">
+            <div class="relative aspect-square rounded-2xl overflow-hidden bg-gradient-to-b from-slate-50 to-gray-100/60 border border-gray-200/80 flex items-center justify-center p-6 sm:p-8">
+              <img [src]="p.images[selectedImageIndex()] || p.thumbnail" [alt]="p.name" class="max-h-full max-w-full object-contain drop-shadow-xl transition-all duration-300" loading="eager">
               @if (p.discountPercentage) {
                 <span class="badge-sale text-sm px-3 py-1.5">-{{p.discountPercentage}}%</span>
               }
@@ -42,16 +42,16 @@ import { MOCK_REVIEWS } from '../../shared/constants/mock-data';
                 <span class="badge-new text-sm px-3 py-1.5">New</span>
               }
               @if (p.stock === 0) {
-                <div class="absolute inset-0 bg-black/40 flex items-center justify-center">
-                  <span class="bg-white text-gray-900 font-semibold px-6 py-3 rounded-xl">Out of Stock</span>
+                <div class="absolute inset-0 bg-black/40 backdrop-blur-xs flex items-center justify-center">
+                  <span class="bg-white text-gray-900 font-bold px-6 py-3 rounded-xl shadow-xl">Out of Stock</span>
                 </div>
               }
             </div>
             @if (p.images.length > 1) {
               <div class="flex gap-3 overflow-x-auto pb-2">
                 @for (img of p.images; track img; let i = $index) {
-                  <button (click)="selectedImageIndex.set(i)" class="w-20 h-20 rounded-xl overflow-hidden border-2 flex-shrink-0 transition-all" [ngClass]="selectedImageIndex() === i ? 'border-primary ring-2 ring-primary/20' : 'border-gray-200 hover:border-gray-300'">
-                    <img [src]="img" [alt]="p.name + ' ' + (i+1)" class="w-full h-full object-cover" loading="lazy">
+                  <button (click)="selectedImageIndex.set(i)" class="w-20 h-20 rounded-xl overflow-hidden border-2 flex-shrink-0 transition-all bg-slate-50 p-1.5 flex items-center justify-center" [ngClass]="selectedImageIndex() === i ? 'border-primary ring-2 ring-primary/20 bg-white' : 'border-gray-200 hover:border-gray-300'">
+                    <img [src]="img" [alt]="p.name + ' ' + (i+1)" class="w-full h-full object-contain" loading="lazy">
                   </button>
                 }
               </div>

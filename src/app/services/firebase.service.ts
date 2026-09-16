@@ -7,6 +7,7 @@ import {
   GoogleAuthProvider,
   signInWithPopup,
   signOut,
+  updateProfile as updateFirebaseUserProfile,
   User as FirebaseUser,
 } from 'firebase/auth';
 import {
@@ -75,5 +76,14 @@ export class FirebaseService {
         },
       );
     });
+  }
+
+  async updateUserProfile(profile: { displayName?: string; photoURL?: string }): Promise<void> {
+    if (this.auth.currentUser) {
+      await updateFirebaseUserProfile(this.auth.currentUser, {
+        ...(profile.displayName !== undefined ? { displayName: profile.displayName } : {}),
+        ...(profile.photoURL !== undefined ? { photoURL: profile.photoURL } : {}),
+      });
+    }
   }
 }

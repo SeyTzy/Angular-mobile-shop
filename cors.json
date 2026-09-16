@@ -1,0 +1,21 @@
+[
+  {
+    "origin": [
+      "http://localhost:4200",
+      "http://localhost:3000",
+      "http://127.0.0.1:4200",
+      "https://phone-shop-2d64a.web.app",
+      "https://phone-shop-2d64a.firebaseapp.com"
+    ],
+    "method": ["GET", "POST", "PUT", "DELETE", "HEAD", "OPTIONS"],
+    "responseHeader": [
+      "Content-Type",
+      "Authorization",
+      "Content-Length",
+      "User-Agent",
+      "x-goog-resumable",
+      "x-firebase-storage-version"
+    ],
+    "maxAgeSeconds": 3600
+  }
+]

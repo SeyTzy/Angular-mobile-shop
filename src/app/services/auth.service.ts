@@ -12,16 +12,47 @@ export class AuthService {
   user = this.currentUser.asReadonly();
   isAuthenticated = computed(() => this.isAuthenticatedSignal());
 
-  uploadAvatar(file: File): Promise<string> {
+  async uploadAvatar(file: File): Promise<string> {
     const current = this.currentUser();
     if (!current) throw new Error('Not authenticated');
-    return this.firebase.uploadAvatar(current.id, file).then((url) => {
+    try {
+      const url = await this.firebase.uploadAvatar(current.id, file);
       this.updateUser({ avatar: url }).subscribe();
       return url;
+    } catch (err) {
+      console.warn(
+        'Firebase Storage upload failed (likely CORS policy on bucket or permissions). Falling back to local data URL preview.',
+        err
+      );
+      const dataUrl = await this.fileToDataUrl(file);
+      this.updateUser({ avatar: dataUrl }).subscribe();
+      return dataUrl;
+    }
+  }
+
+  private fileToDataUrl(file: File): Promise<string> {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result as string);
+      reader.onerror = reject;
+      reader.readAsDataURL(file);
     });
   }
 
-  updateProfile(data: { firstName?: string; lastName?: string; phone?: string }): Observable<User> {
+  updateProfile(data: { firstName?: string; lastName?: string; phone?: string; email?: string; avatar?: string }): Observable<User> {
+    const current = this.currentUser();
+    const firstName = data.firstName !== undefined ? data.firstName : (current?.firstName ?? '');
+    const lastName = data.lastName !== undefined ? data.lastName : (current?.lastName ?? '');
+    const displayName = `${firstName} ${lastName}`.trim();
+    const photoURL = data.avatar !== undefined ? data.avatar : current?.avatar;
+
+    this.firebase.updateUserProfile({
+      displayName: displayName || undefined,
+      photoURL: photoURL || undefined,
+    }).catch(err => {
+      console.warn('Firebase update profile sync warning:', err);
+    });
+
     return this.updateUser(data);
   }
 
